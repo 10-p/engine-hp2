@@ -150,6 +150,9 @@ sweep check the layout. The UTGLR fork rounds its pointers through the engine's 
   launch process. Relaunch: <arguments>`. `Source/Core/Src/UnUnix.cpp`.
 - **`Init: Language: <ext>`** at start-up: the language this run took (`[Engine.Engine] Language`, read after the
   `-ini:` overrides).
+- **The clocks** (`Source/Core/Src/UnUnix.cpp`): `appSeconds`, the engine's time, is `CLOCK_MONOTONIC` in nanoseconds
+  on Linux, Android and the web (`Engine clock: CLOCK_MONOTONIC, 1000000000 Hz`), the performance counter on Windows;
+  `appCycles`, the stats' cycle counter, is SDL's performance counter (`CPU Timer Freq=<its rate> Hz`).
 - **The menu book on a screen that is not 4:3:** while HGame's book is open, the UWindow menus are drawn in the largest
   4:3 box of the screen, centred, and the rest of the screen is black; the pointer is mapped into the box. HPConsole's
   `RenderUWindow` is wrapped natively when the console class loads (`Source/Engine/Src/UnMenuBox.cpp`; the script
