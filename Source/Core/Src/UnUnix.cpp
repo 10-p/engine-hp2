@@ -56,15 +56,18 @@
 #include "CorePrivate.h"
 #include "UnUnix.h"
 
-// A POSIX build without SDL takes its clock, CPU count and base directory from the system itself.
-#if defined(PLATFORM_POSIX) && !defined(PLATFORM_SDL)
-#define UE_POSIX_WITHOUT_SDL 1
+#ifndef PLATFORM_WIN32
+// CLOCK_MONOTONIC in nanoseconds: appSeconds on every POSIX system, appCycles too without SDL.
 static QWORD PosixMonotonicNs()
 {
 	timespec Now;
 	clock_gettime( CLOCK_MONOTONIC, &Now );
 	return (QWORD)Now.tv_sec * 1000000000ull + (QWORD)Now.tv_nsec;
 }
+#endif
+// A POSIX build without SDL takes its cycle counter, CPU count and base directory from the system itself.
+#if defined(PLATFORM_POSIX) && !defined(PLATFORM_SDL)
+#define UE_POSIX_WITHOUT_SDL 1
 #endif
 /*-----------------------------------------------------------------------------
 	Globals
@@ -1023,6 +1026,9 @@ void appPlatformInit()
 	GPageSize = sysconf( _SC_PAGESIZE );
 	GProcessorCount = sysconf( _SC_NPROCESSORS_ONLN );
 #endif // PLATFORM_SDL
+#ifndef PLATFORM_WIN32
+	debugf( NAME_Init, "Engine clock: CLOCK_MONOTONIC, 1000000000 Hz" );
+#endif
 	unguard;
 }
 
@@ -1090,9 +1096,10 @@ unsigned int appGetLocalIP( void )
 //
 // Get time in seconds.
 //
-// Returns FTime (32.32 fixed point). The counter is rebased on its first reading so FTime::GetFloat()
+// Returns FTime (32.32 fixed point). The clock is rebased on its first reading so FTime::GetFloat()
 // (a FLOAT) keeps sub-millisecond precision however long the machine has been up.
 static QWORD GStartCounter = 0;
+// The cycle counter of appCycles and the stats (GSecondsPerCycle); appCycles runs on every allocation.
 static QWORD appReadCounter()
 {
 #ifdef PLATFORM_MSVC
@@ -1107,11 +1114,18 @@ static QWORD appReadCounter()
 }
 CORE_API FTime appSeconds()
 {
-	QWORD Now = appReadCounter();
+#ifndef PLATFORM_WIN32
+	// The monotonic clock, not the cycle counter: on the web SDL's counter is a whole-millisecond wall clock.
+	const QWORD Now = PosixMonotonicNs();
+	const DOUBLE SecondsPerTick = 1e-9;
+#else
+	const QWORD Now = appReadCounter();
+	const DOUBLE SecondsPerTick = GSecondsPerCycle;
+#endif
 	if( !GStartCounter )
 		GStartCounter = Now - 1;
 	// FTime(double) scales by 2^32 into a signed 64-bit value: ~2.1e9 s of range.
-	return FTime( (DOUBLE)(Now - GStartCounter) * (DOUBLE)GSecondsPerCycle );
+	return FTime( (DOUBLE)(Now - GStartCounter) * SecondsPerTick );
 }
 
 CORE_API DWORD appCycles()
