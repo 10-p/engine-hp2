@@ -197,12 +197,12 @@ sweep check the layout. The UTGLR fork rounds its pointers through the engine's 
   whose device is still the game device after `Engine->Init` is persisted with the marker. The launcher writes the
   choice to `GameRenderDevice`, `WindowedRenderDevice` and `RenderDevice`.
 - **Software fallback** (`Source/NSDLDrv/Src/NSDLViewport.cpp`). A render device that cannot start (a window or GL
-  context the driver cannot give, no WebGL context in the browser, or a failed Init) gives way to SoftDrv for the rest
+  context the driver cannot give, no WebGL 2 context in the browser, or a failed Init) gives way to SoftDrv for the rest
   of the run, in a window without GL: `Render device <device> cannot start: falling back to
   SoftDrv.SoftwareRenderDevice for this run`, once. `ToggleFullscreen` keeps SoftDrv. Nothing is written to the ini, so
   the next start tries the chosen device again.
-- **NOpenGLESDrv** (`Source/NOpenGLESDrv`, `-NOPENGLESRENDERER`, never a default): the GLES2 device on WebGL 2 (WebGL 1
-  with `-WEBGL=1` or without WebGL 2), on Android's GLES 2 context and natively on the desktop GL context, with HP2's
+- **NOpenGLESDrv** (`Source/NOpenGLESDrv`, `-NOPENGLESRENDERER`, never a default): the GLES2 device on WebGL 2, on
+  Android's GLES 2 context and natively on the desktop GL context, with HP2's
   render face: `DrawTriangles` (indexed lists, fans, plain lists; `MaxVertices()` 256), the 5-argument
   `DrawComplexSurface` (a Lumos surface is straight alpha at opacity 1 - cAlpha/255, with the depth writes Render
   chose), `PF_Highlighted|PF_Translucent` as straight alpha with the vertex alpha, alpha-palette tiles premultiplied,
@@ -216,10 +216,9 @@ sweep check the layout. The UTGLR fork rounds its pointers through the engine's 
   NOpenGLESDrv and UTGLR draw into framebuffer 0, which `Source/Game/msaa-backbuffer.js` (`ufront_backbuffer_samples(n)`)
   replaces with a multisampled RGBA8 + DEPTH24_STENCIL8 one, resolved at the present and before any read of
   framebuffer 0 (`SHOT`, save thumbnails). Log lines: `AA: 4x multisampled back buffer` / `AA: off`, and NOpenGLES's
-  `GLES2: antialiasing 4x (multisampled back buffer)` / `GLES2: antialiasing off`. `-WEBGL=1`, or a browser without
-  WebGL 2, gives NOpenGLESDrv and UTGLR WebGL 1 without antialiasing. Natively and on Android the context is made
-  before the device starts, and NOpenGLES only logs `NumAASamples`. The native `Config/System/Default.ini` turns
-  antialiasing off on all three (`UseAA=False`, NOpenGLES's `NumAASamples=0`).
+  `GLES2: antialiasing 4x (multisampled back buffer)` / `GLES2: antialiasing off`. Natively and on Android the
+  context is made before the device starts, and NOpenGLES only logs `NumAASamples`. The native
+  `Config/System/Default.ini` turns antialiasing off on all three (`UseAA=False`, NOpenGLES's `NumAASamples=0`).
 
 ## Audio (NOpenALDrv)
 
