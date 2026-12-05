@@ -27,8 +27,7 @@ Building and testing it for the browser is in [`WEB_INTEGRATION.md`](WEB_INTEGRA
 `windows` and `windows64` presets set it. The launcher's `-XOPENGLRENDERER` switch (`GRenderSwitches` in
 `Source/Game/Src/Launch.cpp`) selects it, and it heads the preference order used when no switch and no eligible
 persisted device are present. `UNSDLViewport::OpenWindow` gives it a GL context because its name contains
-`OPENGL`; on the web that is a WebGL 2 context, and because the name contains `XOPENGL` it never falls back to
-WebGL 1.
+`OPENGL`; on the web that is a WebGL 2 context, as for every GL device.
 
 The device creates no context: on the v400-family engines `CreateOpenGLContext` adopts the one NSDLViewport made
 current (`SDL_GL_GetCurrentContext`, or `emscripten_webgl_get_current_context` on the threaded web build), `Unlock`

@@ -17,7 +17,7 @@ cmake --preset wasm && cmake --build --preset wasm -j"$(nproc)"             # de
 ```
 
 `meta.json` lists the fetched `xopengl` repository and branch. The link flags XOpenGL depends on
-(`Source/Game/CMakeLists.txt`): `-sMAX_WEBGL_VERSION=2` (with `-sMIN_WEBGL_VERSION=1` for UTGLR's fallback) and
+(`Source/Game/CMakeLists.txt`): `-sMIN_WEBGL_VERSION=2 -sMAX_WEBGL_VERSION=2` and
 `-sGL_ENABLE_GET_PROC_ADDRESS=1`, which glad needs to resolve its entry points.
 
 `Source/XOpenGLDrv/CMakeLists.txt` collects `Src/*.cpp` with `file(GLOB)` and no `CONFIGURE_DEPENDS`: after a
@@ -28,8 +28,8 @@ step (`cmake --preset <preset>`) before building, or the file set stays the old 
 
 `UNSDLViewport::OpenWindow` sees `XOPENGL` in the render device's name and creates a WebGL 2 context on the engine's
 worker with `emscripten_webgl_create_context` (SDL's EGL path is proxied to a main thread that cannot reach the
-transferred canvas), then makes it current. XOpenGL has no WebGL 1 fallback: without WebGL 2 the viewport stops
-with `Could not create WebGL context on the worker`. The device adopts the context with
+transferred canvas), then makes it current. Without WebGL 2 the viewport logs `Could not create WebGL context on
+the worker` and SoftDrv draws instead. The device adopts the context with
 `emscripten_webgl_get_current_context()` and loads its entry points with glad's desktop-GL loader over
 `emscripten_webgl_get_proc_address` (the GL 3 names cover the GLES 3 subset XOpenGL uses: uniform buffers, vertex
 arrays, `glMapBufferRange`, instancing). GL 4 entry points resolve to null, and `CheckExtensions` turns off what the
