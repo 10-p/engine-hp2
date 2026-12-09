@@ -23,7 +23,7 @@ The link flags in `Source/Game/CMakeLists.txt` that UTGLR depends on:
 
 | Flag | Why |
 |---|---|
-| `-sMIN_WEBGL_VERSION=1 -sMAX_WEBGL_VERSION=2` | UTGLR runs on WebGL 2 and falls back to WebGL 1 |
+| `-sMIN_WEBGL_VERSION=2 -sMAX_WEBGL_VERSION=2` | UTGLR runs on WebGL 2 |
 | `-sFULL_ES2=1` | gl4es emits client-side vertex arrays, which WebGL rejects; Emscripten emulates them with temporary buffers |
 | `-sGL_ENABLE_GET_PROC_ADDRESS=1` | gl4es resolves its backend entry points at run time |
 | `-sOFFSCREEN_FRAMEBUFFER` | the context presents through `emscripten_webgl_commit_frame`, and "framebuffer 0" is Emscripten's emulated one |
@@ -39,9 +39,7 @@ depth/stencil buffer (Emscripten allocates a 16-bit one), and fails the build wh
 canvas), with `antialias=0`, `explicitSwapControl=1` and `renderViaOffscreenBackBuffer=1`, and makes it current
 before the device's `Init`.
 
-- Every GL device asks for WebGL 2.
-- `-WEBGL=1` on the command line gives UTGLR WebGL 1; a browser without WebGL 2 does the same. XOpenGLDrv never
-  falls back (it needs WebGL 2).
+- Every GL device asks for WebGL 2; without it SoftDrv draws instead.
 - gl4es is pointed at `emscripten_webgl_get_proc_address`, which resolves against the worker's current context (SDL
   owns no context there).
 
@@ -59,9 +57,8 @@ persists to the next boot. Without a switch the launcher takes the persisted dev
 `ufront_backbuffer_samples(UseAA ? NumAASamples : 0)`; `msaa-backbuffer.js` then replaces Emscripten's emulated
 framebuffer 0 with a multisampled one (samples clamped to `MAX_SAMPLES`), resolves it into Emscripten's own
 framebuffer at the present, and resolves first for a read of framebuffer 0 (`readPixels`, `copyTexImage2D`,
-`copyTexSubImage2D`: screenshots and save thumbnails). On WebGL 1 it returns 0 and UTGLR draws without
-antialiasing. UTGLR's own AA state stays off on the web: it would switch masked textures to alpha-to-coverage and
-toggle `GL_MULTISAMPLE`, which gl4es only records.
+`copyTexSubImage2D`: screenshots and save thumbnails). UTGLR's own AA state stays off on the web: it would switch
+masked textures to alpha-to-coverage and toggle `GL_MULTISAMPLE`, which gl4es only records.
 
 ## Textures and config
 

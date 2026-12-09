@@ -42,7 +42,7 @@ option(BUILD_STATIC "Link everything into a single binary" OFF)
 option(UE_ALLOW_64BIT "Build x86_64 as a 64-bit engine instead of demoting to -m32" OFF)
 
 # Hardware render devices: orthogonal per-renderer toggles. XOpenGLDrv (OldUnreal, WebGL 2/GLES3) is the web
-# default; OpenGLDrv/UTGLR runs on the web through gl4es (WebGL 2, or WebGL 1 where that is all there is);
+# default; OpenGLDrv/UTGLR runs on the web through gl4es (WebGL 2);
 # NOpenGLESDrv (GLES2) is on by default and off in the Windows presets, which have no GLES layer.
 if(EMSCRIPTEN)
   set(_HP2_DEF_XOPENGL ON)
