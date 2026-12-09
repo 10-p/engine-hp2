@@ -299,7 +299,9 @@ working directory before SDL starts `SDL_main`, and the launcher (`MainActivity`
 - gl4es, UTGLR's GL layer, starts without a precompiled-shader archive (`LIBGL_NOPSA`: nothing is written into the
   home folder), and on the Android emulator (`ro.kernel.qemu` 1, or `ro.hardware` goldfish or ranchu) with
   `LIBGL_NOBGRA`, so gl4es swizzles BGRA uploads itself (`OpenGLDrv: Android emulator detected -> LIBGL_NOBGRA=1` in
-  the log). `Source/Game/Src/Launch.cpp` sets both before the render device starts.
+  the log). `Source/Game/Src/Launch.cpp` sets both before the render device starts, and on every gl4es build
+  `LIBGL_ASYNCPROGRAMS` from `[OpenGLDrv.OpenGLRenderDevice] AsyncShaders` (False when absent;
+  `Source/OpenGLDrv/WEB-INTEGRATION.md`).
 
 Controls: a pad through NSDLDrv's game-controller path (`UseJoystick`, the pad layout of `DefUser.ini`: the look
 stick turns and tilts the camera as the mouse does, the move stick moves Harry and its X strafes); touch
