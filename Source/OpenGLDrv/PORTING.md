@@ -49,7 +49,8 @@ The two backends:
   calls `initialize_gl4es()`; entry points then resolve through `gl4es_GetProcAddress`, so every call goes through
   gl4es' translation. On the desktop this runs gl4es' GLES 2 path on the desktop compatibility context, on Android
   on an OpenGL ES 2 context; there the launcher has also set `LIBGL_NOPSA`, and `LIBGL_NOBGRA` on the emulator
-  (BUILD.md, "Android").
+  (BUILD.md, "Android"). On every gl4es build the launcher sets `LIBGL_ASYNCPROGRAMS` from the section's
+  `AsyncShaders` (`WEB-INTEGRATION.md`).
 
 ## Selection and the GL context
 

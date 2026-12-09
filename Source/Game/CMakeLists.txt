@@ -54,6 +54,11 @@ if(BUILD_NOPENALDRV)
   target_compile_definitions(${PROJECT_NAME} PRIVATE UE_HAS_NOPENALDRV=1)
 endif()
 
+# UE_HAS_GL4ES: gl4es is linked (OpenGLDrv/UTGLR on a GLES context), so the launcher sets its environment from the ini.
+if(TARGET gl4es::GL)
+  target_compile_definitions(${PROJECT_NAME} PRIVATE UE_HAS_GL4ES=1)
+endif()
+
 # OpenAL Soft is the one library the Windows build loads rather than links (cmake/OpenALMingw.cmake): copy it
 # beside the .exe, so the output directory is the runnable set.
 if(OPENAL_MINGW_RUNTIME_DLL)

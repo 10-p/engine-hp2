@@ -67,6 +67,12 @@ upload. The web ini keeps `UseFragmentProgram=False` and `UsePalette=False` (gl4
 paletted textures; UTGLR's fixed-function and RGBA paths cover both, and HP2 forces `UseFragmentProgram` off in
 code).
 
+`AsyncShaders` (False when absent; the launcher's Advanced "Async shader compilation" seeds it): the launcher
+(`Source/Game/Src/Launch.cpp`) sets gl4es's `LIBGL_ASYNCPROGRAMS` from it before the engine starts and logs
+`OpenGLDrv: async shader compilation on` or `off`. On, gl4es builds a new fixed-function program in the background
+and skips the draws that need it until it is built, instead of the frame waiting for the build; a screenshot or save
+thumbnail taken while one is building lacks those draws.
+
 ## Testing in the browser
 
 The frontend (`/home/ion/WorkUnreal/unreal-frontend-arch-private`) assembles the host page, glue and assets around
