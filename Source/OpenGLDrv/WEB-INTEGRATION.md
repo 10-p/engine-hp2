@@ -67,11 +67,13 @@ upload. The web ini keeps `UseFragmentProgram=False` and `UsePalette=False` (gl4
 paletted textures; UTGLR's fixed-function and RGBA paths cover both, and HP2 forces `UseFragmentProgram` off in
 code).
 
-`AsyncShaders` (False when absent; the launcher's Advanced "Async shader compilation" seeds it): the launcher
-(`Source/Game/Src/Launch.cpp`) sets gl4es's `LIBGL_ASYNCPROGRAMS` from it before the engine starts and logs
-`OpenGLDrv: async shader compilation on` or `off`. On, gl4es builds a new fixed-function program in the background
-and skips the draws that need it until it is built, instead of the frame waiting for the build; a screenshot or save
-thumbnail taken while one is building lacks those draws.
+Fixed-function programs build in the background on every gl4es build: the launcher (`Source/Game/Src/Launch.cpp`)
+sets gl4es's `LIBGL_ASYNCPROGRAMS` to 1 before the engine starts, and no ini key changes it (an `AsyncShaders` key a
+saved ini still holds is not read). While a draw's new program builds, gl4es makes the draw with the last ready
+program its name drew with (its stand-in) and skips it only without one, instead of the frame waiting for the build;
+a screenshot or save thumbnail taken then shows those draws with their stand-ins or without them. UTGLR names each
+draw (`gl4es_drawName`): a complex surface by its texture, its lightmap and its poly flags plus the pass, a gouraud
+batch and a tile by their texture and poly flags, lines, points and the screen flash by their kind.
 
 ## Testing in the browser
 
