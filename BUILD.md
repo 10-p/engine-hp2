@@ -368,7 +368,9 @@ cd $W/run/hp2-windows/System && wine Game.exe -SOFTWARERENDERER -NOMSGBOX
 
 One self-contained `Game.exe` (`-static-libgcc -static-libstdc++`, winpthread linked in). Its imports must stay within
 the system DLLs (`<triple>-objdump -p Game.exe | grep "DLL Name"`: ADVAPI32, GDI32, IMM32, KERNEL32, msvcrt, ole32,
-OLEAUT32, SETUPAPI, SHELL32, USER32, VERSION, WINMM, WS2_32) plus `OpenAL32.dll`, copied beside the exe. The run tree
+OLEAUT32, SETUPAPI, SHELL32, USER32, VERSION, WINMM, WS2_32) plus `OpenAL32.dll`, copied beside the exe. It is a
+Windows-subsystem program: no console window, the log is `System/Game.log` (stdout carries it only when the program
+inherits one). The run tree
 never copies the retail `*.dll`/`*.exe` (a retail `OpenAL32.dll` or `Game.exe` would shadow ours). MinGW lays
 bitfields out the MSVC way, so the GCC layout pads in `EngineClasses.h` and `UnFractal.h` are `#ifndef __MINGW32__`.
 At 64 bits a WinSock `SOCKET` is 8 bytes: `InternetLink`'s script `int Socket` holds it truncated and
