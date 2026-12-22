@@ -53,7 +53,7 @@ run (the same `appInit` scheme as UT99's `UnrealTournament.ini`). `web/` holds t
 `Maps`, `Textures`, `Sounds`, `Music`, `System` (without the two inis), `SystemLocalized`, `Fonts`, `Help`, `Save`
 (the drop's `SAVE`), `DialogSources` (the drop's `Dialog`), and `PackageSources/<Pkg>/…` for the packages' binary
 import trees. Only `Assets/README.md` is tracked; the runtime part is frozen as
-`/home/ion/WorkUnreal/assets/hp2-proto-assets`.
+`/home/ion/unreal-assets/hp2-proto-assets`.
 
 ## Not kept from the drop
 

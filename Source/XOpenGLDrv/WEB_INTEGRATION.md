@@ -78,7 +78,7 @@ the artifact:
 ```bash
 cd /home/ion/WorkUnreal/unreal-frontend-arch-private
 yarn build --target hp2-proto --engine-artifact /home/ion/WorkUnreal/engine-hp2/build-wasm-perf/SDLLaunch \
-  --assets /home/ion/WorkUnreal/assets/hp2-proto-assets
+  --assets /home/ion/unreal-assets/hp2-proto-assets
 yarn serve
 ```
 
