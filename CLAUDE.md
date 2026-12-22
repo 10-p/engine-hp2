@@ -30,7 +30,7 @@ frontend's `publish-all` refuses a `retail` checkout that does not contain `orig
 Values that differ per branch: `HP2_TARGET_ID` (`Source/CMakeLists.txt`: `hp2-retail-exp` here, `hp2-proto` on `main`;
 meta.json's `targetId` and the WebRTC peer prefix) and the content the inis and `EngineLayoutAsserts.cpp` describe.
 
-**This branch runs the retail disc** (build HPCos_021009_1205-1, content `/home/ion/WorkUnreal/assets/hp2-retail-exp-assets`):
+**This branch runs the retail disc** (build HPCos_021009_1205-1, content `/home/ion/unreal-assets/hp2-retail-exp-assets`):
 the retail `Engine.u` layout and natives, save path and persistent-actor format, collision and movement, loading flow
 and ALAudio behaviour, each recovered from the retail DLLs (`tools/dev/retail/`, `docs/porting/retail*` as records).
 Both ini sets boot `LocalMap=PrivetDr.unr` (a plain start is a new game; `-LOAD=<n>` continues an existing save) with
