@@ -60,7 +60,7 @@ A software-only native tree (no GL devices) for parallel work:
 ## Running the native build
 
 ```bash
-UE_ASSETS_DIR=$W/assets/hp2-proto-assets tools/dev/mkrun-hp2.sh build-native $W/run/hp2-native
+UE_ASSETS_DIR=$W/../unreal-assets/hp2-proto-assets tools/dev/mkrun-hp2.sh build-native $W/run/hp2-native
 cd $W/run/hp2-native && ./run.sh            # SoftDrv, the title level
 ./run.sh gl Ch1Rictusempra                  # XOpenGLDrv, straight into a level (null, utglr, gles, soft)
 SDL_VIDEODRIVER=dummy System/Game -NULLRENDERER -NOMSGBOX -log    # headless
@@ -361,7 +361,7 @@ Gradle project's SDL2).
 
 ```bash
 cd Source && cmake --preset windows && cmake --build --preset windows -j"$(nproc)"     # or windows64
-UE_ASSETS_DIR=$W/assets/hp2-proto-assets tools/dev/mkrun-hp2.sh build-windows $W/run/hp2-windows --windows
+UE_ASSETS_DIR=$W/../unreal-assets/hp2-proto-assets tools/dev/mkrun-hp2.sh build-windows $W/run/hp2-windows --windows
 export WINEPREFIX=$W/.wine-hp2          # keep the prefix inside the workspace
 cd $W/run/hp2-windows/System && wine Game.exe -SOFTWARERENDERER -NOMSGBOX
 ```
