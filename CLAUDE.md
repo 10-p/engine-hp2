@@ -20,7 +20,7 @@ NOpenGLESDrv and SoftDrv), helper drivers (NSDLDrv, NOpenALDrv, NullDrv, SoundDr
 | The frontend | `/home/ion/WorkUnreal/unreal-frontend-arch-private` (branch `main`) | `targets/hp2-proto/`, `targets/hp2-retail-exp/` |
 | The Android app | `Android/` | the Gradle/NDK project: `libHP2.so` from `Source/CMakeLists.txt`, the launcher and the touch overlay (`BUILD.md`, Android); one app per branch, from `HP2_TARGET_ID` |
 | Renderer forks | `10-p/XOpenGLDrv@ufront`, `10-p/utglr-copy@main`, `10-p/gl4es@ufront` | fetched by CMake by branch; point `FETCHCONTENT_SOURCE_DIR_XOPENGLDRV` / `FETCHCONTENT_SOURCE_DIR_UTGLR` / `GL4ES_SOURCE_DIR` at a local clone to build an unpushed change |
-| Game content | `/home/ion/WorkUnreal/assets/hp2-proto-assets`, `…/hp2-retail-exp-assets` | never in git; read-only images with a writable overlay (`assets/mount-assets.sh` after a reboot) |
+| Game content | `/home/ion/unreal-assets/hp2-proto-assets`, `…/hp2-retail-exp-assets` | never in git; read-only images with a writable overlay (`mount-assets.sh` there, after a reboot) |
 | The baseline | `/home/ion/WorkUnreal/epic-sources/hp2-ue1-433-proto` (and `ut99-v400`, the three-way merge base) | the drop this engine is a modification of; see `epic-sources/README.md` |
 
 **`retail` holds retail-specific changes only.** A general engine change goes to `main`, and `retail` then takes it
