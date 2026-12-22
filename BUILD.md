@@ -60,7 +60,7 @@ A software-only native tree (no GL devices) for parallel work:
 ## Running the native build
 
 ```bash
-UE_ASSETS_DIR=$W/assets/hp2-retail-exp-assets tools/dev/mkrun-hp2.sh build-native $W/run/hp2-retail-native
+UE_ASSETS_DIR=$W/../unreal-assets/hp2-retail-exp-assets tools/dev/mkrun-hp2.sh build-native $W/run/hp2-retail-native
 cd $W/run/hp2-retail-native && ./run.sh     # SoftDrv, a new game in PrivetDr
 ./run.sh gl Ch1Rictusempra                  # XOpenGLDrv, straight into a level (null, utglr, gles, soft)
 SDL_VIDEODRIVER=dummy System/Game -NULLRENDERER -NOMSGBOX -log    # headless
@@ -360,7 +360,7 @@ Gradle project's SDL2).
 
 ## The retail content (this branch)
 
-The content is the retail disc's installed tree, `$W/assets/hp2-retail-exp-assets`
+The content is the retail disc's installed tree, `$W/../unreal-assets/hp2-retail-exp-assets`
 (`tools/dev/retail/assemble-assets.sh <iso> <work-dir> <out-dir> <unshield>` builds one from the disc image; the
 layout is in `docs/porting/retail-assets.md`). Both ini sets boot `LocalMap=PrivetDr.unr` with `Language=usa` (the US
 dialog recording and the `.usa` text files; every other key falls back to `.int`). What this branch adds to `main`:
@@ -383,7 +383,7 @@ dialog recording and the `.usa` text files; every other key falls back to `.int`
 
 ```bash
 cd Source && cmake --preset windows && cmake --build --preset windows -j"$(nproc)"     # or windows64
-UE_ASSETS_DIR=$W/assets/hp2-retail-exp-assets tools/dev/mkrun-hp2.sh build-windows $W/run/hp2-retail-windows --windows
+UE_ASSETS_DIR=$W/../unreal-assets/hp2-retail-exp-assets tools/dev/mkrun-hp2.sh build-windows $W/run/hp2-retail-windows --windows
 export WINEPREFIX=$W/.wine-hp2          # keep the prefix inside the workspace
 cd $W/run/hp2-retail-windows/System && wine Game.exe -SOFTWARERENDERER -NOMSGBOX
 ```
