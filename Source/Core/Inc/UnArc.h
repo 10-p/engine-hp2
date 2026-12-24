@@ -60,6 +60,8 @@ public:
 	{
 		return INDEX_NONE;
 	}
+	// The number of elements of ElementSize bytes to load: Count, or 0 with the error set.
+	INT CheckedCount( SQWORD Count, INT ElementSize );
 	virtual UBOOL AtEnd()
 	{
 		INT Pos = Tell();

@@ -61,6 +61,7 @@ class ENGINE_API UModel : public UBoxPrim
 	// UObject interface.
 	void Serialize( FArchive& Ar );
 	void PostLoad();
+	void CheckLoaded();
 
 	// UPrimitive interface.
 	UBOOL PointCheck
