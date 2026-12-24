@@ -536,6 +536,8 @@ void UObject::Serialize( FArchive& Ar )
 			Ar << StateFrame->Node << StateFrame->StateNode;
 			Ar << StateFrame->ProbeMask;
 			Ar << StateFrame->LatentAction;
+			if( Ar.IsLoading() && !IsPollFunction(StateFrame->LatentAction) )
+				StateFrame->LatentAction = 0;
 			if( StateFrame->Node )
 			{
 				Ar.Preload( StateFrame->Node );
@@ -2264,7 +2266,22 @@ ULinkerLoad* UObject::GetPackageLinker
 
 		// Create new linker.
 		if( !Result )
+		{
 			Result = new ULinkerLoad( InOuter, NewFilename, LoadFlags );
+			if( !Result->Success )
+			{
+				// Not a package that can be used.
+				delete Result;
+				Result = NULL;
+				FString Why = FString::Printf( LocalizeError("BinaryFormat"), NewFilename );
+#ifdef __EMSCRIPTEN__
+				SafeLoadError( LoadFlags, *Why, LocalizeError("FailedLoad"), InOuter->GetName(), *Why );
+				return NULL;
+#else
+				appThrowf( TEXT("%s"), *Why );
+#endif
+			}
+		}
 
 		// Verify compatibility.
 		if( CompatibleGuid && Result->Summary.Guid!=*CompatibleGuid )

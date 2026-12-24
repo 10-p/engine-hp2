@@ -1100,8 +1100,9 @@ void UArrayProperty::SerializeItem( FArchive& Ar, void* Value ) const
 	Ar << AR_INDEX(n);
 	if( Ar.IsLoading() )
 	{
+		n = Ar.CheckedCount( n, c );
 		((FArray*)Value)->Empty( c );
-		((FArray*)Value)->Add( n, c );
+		((FArray*)Value)->AddZeroed( c, n );
 	}
 	BYTE* p = (BYTE*)((FArray*)Value)->GetData();
 	for( INT i=0; i<n; i++ )
@@ -1282,8 +1283,9 @@ void UMapProperty::SerializeItem( FArchive& Ar, void* Value ) const
 	Ar << AR_INDEX(n);
 	if( Ar.IsLoading() )
 	{
+		n = Ar.CheckedCount( n, c );
 		((FArray*)Value)->Empty( c );
-		((FArray*)Value)->Add( n, c );
+		((FArray*)Value)->AddZeroed( c, n );
 	}
 	BYTE* p = (BYTE*)((FArray*)Value)->GetData();
 	for( INT i=0; i<n; i++ )

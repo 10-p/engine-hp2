@@ -641,30 +641,31 @@ void UStruct::SerializeTaggedPersistentProperties( FArchive& Ar, BYTE* Data, UCl
 			{
 				debugf( NAME_Warning, TEXT("Property %s of %s not found"), *Tag.Name, GetFullName() );
 			}
+			else if( Tag.ArrayIndex<0 || Tag.ArrayIndex>=Property->ArrayDim )
+			{
+				debugf( NAME_Warning, TEXT("Array bounds in %s of %s: %i/%i"), *Tag.Name, GetName(), Tag.ArrayIndex, Property->ArrayDim );
+			}
 			else if( Tag.Type==NAME_StringProperty && Property->GetID()==NAME_StrProperty )
 			{
 				//oldver: Upgrade fixed-length strings to dynamic strings
 				TCHAR Temp[255];
 				INT Count, MaxCount=Tag.Size ? Tag.Size+1 : ARRAY_COUNT(Temp);
-				for( Count=0; Count<MaxCount-1; Count++ )
+				for( Count=0; Count<MaxCount-1 && !Ar.IsError(); Count++ )
 				{
-					BYTE ACh;
+					BYTE ACh=0;
 					Ar << ACh;
-					Temp[Count] = FromAnsi(ACh);
-					if( Temp[Count] == 0 )
+					if( ACh == 0 )
 						break;
+					if( Count < (INT)ARRAY_COUNT(Temp)-1 )
+						Temp[Count] = FromAnsi(ACh);
 				}
-				Temp[Count] = 0;
+				Temp[Min<INT>(Count,ARRAY_COUNT(Temp)-1)] = 0;
 				*(FString*)(Data + Property->Offset + Tag.ArrayIndex * Property->ElementSize ) = Temp;
 				continue;
 			}
 			else if( Tag.Type!=Property->GetID() )
 			{
 				debugf( NAME_Warning, TEXT("Type mismatch in %s of %s: file %i, class %i"), *Tag.Name, GetName(), Tag.Type, Property->GetID() );
-			}
-			else if( Tag.ArrayIndex>=Property->ArrayDim )
-			{
-				debugf( NAME_Warning, TEXT("Array bounds in %s of %s: %i/%i"), *Tag.Name, GetName(), Tag.ArrayIndex, Property->ArrayDim );
 			}
 			else if( Tag.Type==NAME_StructProperty && Tag.ItemName!=CastChecked<UStructProperty>(Property)->Struct->GetFName() )
 			{
@@ -807,30 +808,31 @@ void UStruct::SerializeTaggedProperties( FArchive& Ar, BYTE* Data, UClass* Defau
 			{
 				debugf( NAME_Warning, TEXT("Property %s of %s not found"), *Tag.Name, GetFullName() );
 			}
+			else if( Tag.ArrayIndex<0 || Tag.ArrayIndex>=Property->ArrayDim )
+			{
+				debugf( NAME_Warning, TEXT("Array bounds in %s of %s: %i/%i"), *Tag.Name, GetName(), Tag.ArrayIndex, Property->ArrayDim );
+			}
 			else if( Tag.Type==NAME_StringProperty && Property->GetID()==NAME_StrProperty )
 			{
 				//oldver: Upgrade fixed-length strings to dynamic strings
 				TCHAR Temp[255];
 				INT Count, MaxCount=Tag.Size ? Tag.Size+1 : ARRAY_COUNT(Temp);
-				for( Count=0; Count<MaxCount-1; Count++ )
+				for( Count=0; Count<MaxCount-1 && !Ar.IsError(); Count++ )
 				{
-					BYTE ACh;
+					BYTE ACh=0;
 					Ar << ACh;
-					Temp[Count] = FromAnsi(ACh);
-					if( Temp[Count] == 0 )
+					if( ACh == 0 )
 						break;
+					if( Count < (INT)ARRAY_COUNT(Temp)-1 )
+						Temp[Count] = FromAnsi(ACh);
 				}
-				Temp[Count] = 0;
+				Temp[Min<INT>(Count,ARRAY_COUNT(Temp)-1)] = 0;
 				*(FString*)(Data + Property->Offset + Tag.ArrayIndex * Property->ElementSize ) = Temp;
 				continue;
 			}
 			else if( Tag.Type!=Property->GetID() )
 			{
 				debugf( NAME_Warning, TEXT("Type mismatch in %s of %s: file %i, class %i"), *Tag.Name, GetName(), Tag.Type, Property->GetID() );
-			}
-			else if( Tag.ArrayIndex>=Property->ArrayDim )
-			{
-				debugf( NAME_Warning, TEXT("Array bounds in %s of %s: %i/%i"), *Tag.Name, GetName(), Tag.ArrayIndex, Property->ArrayDim );
 			}
 			else if( Tag.Type==NAME_StructProperty && Tag.ItemName!=CastChecked<UStructProperty>(Property)->Struct->GetFName() )
 			{
@@ -911,6 +913,8 @@ void UStruct::Serialize( FArchive& Ar )
 	Ar << ScriptSize;
 	if( Ar.IsLoading() )
 	{
+		if( ScriptSize<0 || (Ar.TotalSize()!=INDEX_NONE && ScriptSize/5>Ar.TotalSize()) )
+			appErrorf( TEXT("%s is damaged: its code has the size %i"), GetFullName(), ScriptSize );
 		Script.Empty();
 		Script.Add( ScriptSize );
 	}
@@ -1444,12 +1448,15 @@ EExprToken UStruct::SerializeExpr( INT& iCode, FArchive& Ar )
 {
 	EExprToken Expr=(EExprToken)0;
 	guard(SerializeExpr);
-	#define XFER(T) {Ar << *(T*)&Script(iCode); iCode += sizeof(T); }
+	// Room for n more bytes of code.
+	#define XFER_ROOM(n) {if( iCode<0 || (INT)(n)>Script.Num()-iCode ) appErrorf( TEXT("%s is damaged: its code ends in the middle of an instruction"), GetFullName() );}
+	#define XFER(T) {XFER_ROOM(sizeof(T)); Ar << *(T*)&Script(iCode); iCode += sizeof(T); }
 	// An object reference: a 4-byte slot holding the object's index (UObject::GetScriptObject). The archive is
 	// handed the object itself (loading resolves it from the package, saving writes the package's reference,
 	// garbage collection marks it, a replacing archive may hand back another) and the slot is rewritten from it.
 	#define XFER_OBJ \
 	{ \
+		XFER_ROOM(sizeof(INT)); \
 		UObject* Obj = NULL; \
 		if( !Ar.IsLoading() ) \
 		{ \
@@ -1468,10 +1475,14 @@ EExprToken UStruct::SerializeExpr( INT& iCode, FArchive& Ar )
 	#define HANDLE_OPTIONAL_DEBUG_INFO() \
 	int RemPos = Ar.Tell(); \
 	int OldiCode = iCode;	\
-	XFER(BYTE); \
-	int NextCode = Script(iCode-1); \
+	int NextCode = -1; \
+	if ( iCode < Script.Num() ) \
+	{	\
+		XFER(BYTE); \
+		NextCode = Script(iCode-1); \
+	}	\
 	int GVERSION = -1;	\
-	if ( NextCode == EX_DebugInfo ) \
+	if ( NextCode == EX_DebugInfo && iCode+(INT)sizeof(INT) <= Script.Num() ) \
 	{	\
 		XFER(INT); \
 		GVERSION = ReadScriptOperand<INT>( &Script(iCode-sizeof(INT)) );	\

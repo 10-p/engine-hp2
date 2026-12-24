@@ -172,8 +172,14 @@ void UModel::Serialize( FArchive& Ar )
 		   << NumZones;
 		{
 			FPushMemTag Tag(TEXT("Zones"));
-			for( INT i=0; i<NumZones; i++ )
-				Ar << Zones[i];
+			for( INT i=0; i<NumZones && !Ar.IsError(); i++ )
+			{
+				// What is over the limit is read and left out.
+				FZoneProperties Extra;
+				Ar << (i<FBspNode::MAX_ZONES ? Zones[i] : Extra);
+			}
+			if( Ar.IsLoading() )
+				NumZones = Clamp<INT>( NumZones, 0, FBspNode::MAX_ZONES );
 		}
 		Ar << TagObj(Polys);
 		if( Polys && !Ar.IsTrans() )
@@ -281,7 +287,194 @@ void UModel::Serialize( FArchive& Ar )
 
 	Ar << RootOutside << Linked;
 
+	if( Ar.IsLoading() )
+		CheckLoaded();
+
 	unguard;
+}
+//
+// Settle a model's indices and counts after loading.
+//
+void UModel::CheckLoaded()
+{
+	guard(UModel::CheckLoaded);
+	enum {MAX_DEPTH=1024, MAX_COPLANARS=4096, MIN_LIGHTMAP=2, MAX_LIGHTMAP=256};
+	enum {FIX_Zone, FIX_Light, FIX_LightMap, FIX_Surf, FIX_Vert, FIX_Node, FIX_Hull, FIX_Tree, FIX_MAX};
+	static const TCHAR* const Kinds[FIX_MAX] = { TEXT("zones"), TEXT("lists of lights"), TEXT("light maps"), TEXT("surfaces"), TEXT("vertices"), TEXT("nodes"), TEXT("hulls"), TEXT("branches") };
+	INT Repaired[FIX_MAX]={0};
+
+	// Settle an index into an array of Num elements: Else stands for none.
+	auto Limit = [&Repaired]( INT Kind, auto& Index, INT Num, INT Else )
+	{
+		if( Index!=Else && (Index<0 || Index>=Num) )
+		{
+			Index = Else;
+			Repaired[Kind]++;
+		}
+	};
+
+	// Zones.
+	{for( INT i=0; i<FBspNode::MAX_ZONES; i++ )
+	{
+		if( Zones[i].ZoneActor && !((UObject*)Zones[i].ZoneActor)->IsA(AZoneInfo::StaticClass()) )
+		{
+			Zones[i].ZoneActor = NULL;
+			Repaired[FIX_Zone]++;
+		}
+	}}
+
+	// Lists of lights end with NULL.
+	if( Lights.Num() && Lights.Last() )
+	{
+		Lights.AddItem( NULL );
+		Repaired[FIX_Light]++;
+	}
+	{for( INT i=0; i<Leaves.Num(); i++ )
+	{
+		Limit( FIX_Light, Leaves(i).iPermeating, Lights.Num(), INDEX_NONE );
+		Limit( FIX_Light, Leaves(i).iVolumetric, Lights.Num(), INDEX_NONE );
+	}}
+
+	// Light maps: each has a bit per texel for each of its lights.
+	{for( INT i=0; i<LightMap.Num(); i++ )
+	{
+		FLightMapIndex& Index = LightMap(i);
+		if( Index.UClamp<MIN_LIGHTMAP || Index.UClamp>MAX_LIGHTMAP || Index.VClamp<MIN_LIGHTMAP || Index.VClamp>MAX_LIGHTMAP )
+		{
+			Index.UClamp       = Index.VClamp = MIN_LIGHTMAP;
+			Index.iLightActors = INDEX_NONE;
+			Repaired[FIX_LightMap]++;
+		}
+		Limit( FIX_LightMap, Index.iLightActors, Lights.Num(), INDEX_NONE );
+		SQWORD Needed=0;
+		if( Index.iLightActors!=INDEX_NONE )
+			for( INT j=Index.iLightActors; Lights(j); j++ )
+				Needed += ((Index.UClamp+7)>>3) * Index.VClamp;
+		if( Needed && (Index.DataOffset<0 || Index.DataOffset+Needed>LightBits.Num()) )
+		{
+			Index.iLightActors = INDEX_NONE;
+			Repaired[FIX_LightMap]++;
+		}
+		if( Index.iLightActors==INDEX_NONE && (Index.DataOffset<0 || Index.DataOffset>LightBits.Num()) )
+			Index.DataOffset = 0;
+	}}
+
+	// Surfaces.
+	if( (Nodes.Num() || Surfs.Num()) && (!Surfs.Num() || !Vectors.Num() || !Points.Num()) )
+	{
+		debugf( NAME_Warning, TEXT("%s has %i nodes, %i surfaces, %i vectors and %i points: emptied"), GetFullName(), Nodes.Num(), Surfs.Num(), Vectors.Num(), Points.Num() );
+		EmptyModel( 1, 0 );
+		return;
+	}
+	{for( INT i=0; i<Surfs.Num(); i++ )
+	{
+		FBspSurf& Surf = Surfs(i);
+		Limit( FIX_Surf, Surf.pBase,     Points  .Num(), 0          );
+		Limit( FIX_Surf, Surf.vNormal,   Vectors .Num(), 0          );
+		Limit( FIX_Surf, Surf.vTextureU, Vectors .Num(), 0          );
+		Limit( FIX_Surf, Surf.vTextureV, Vectors .Num(), 0          );
+		Limit( FIX_Surf, Surf.iLightMap, LightMap.Num(), INDEX_NONE );
+	}}
+
+	// Nodes, and the vertices that they use.
+	{for( INT i=0; i<Nodes.Num(); i++ )
+	{
+		FBspNode& Node = Nodes(i);
+		if( Node.NumVertices && (Node.NumVertices>FBspNode::MAX_NODE_VERTICES || Node.iVertPool<0 || Node.iVertPool>Verts.Num()-Node.NumVertices) )
+		{
+			Node.NumVertices = 0;
+			Repaired[FIX_Node]++;
+		}
+		if( Node.NumVertices==0 && (Node.iVertPool<0 || Node.iVertPool>Verts.Num()) )
+			Node.iVertPool = 0;
+		for( INT j=0; j<Node.NumVertices; j++ )
+			Limit( FIX_Vert, Verts(Node.iVertPool+j).pVertex, Points.Num(), 0 );
+		if( !Surfs.IsValidIndex(Node.iSurf) )
+		{
+			Node.iSurf       = 0;
+			Node.NumVertices = 0;
+			Repaired[FIX_Node]++;
+		}
+		Limit( FIX_Node, Node.iFront,       Nodes .Num(), INDEX_NONE );
+		Limit( FIX_Node, Node.iBack,        Nodes .Num(), INDEX_NONE );
+		Limit( FIX_Node, Node.iPlane,       Nodes .Num(), INDEX_NONE );
+		Limit( FIX_Node, Node.iRenderBound, Bounds.Num(), INDEX_NONE );
+		Limit( FIX_Node, Node.iLeaf[0],     Leaves.Num(), INDEX_NONE );
+		Limit( FIX_Node, Node.iLeaf[1],     Leaves.Num(), INDEX_NONE );
+		for( INT j=0; j<2; j++ )
+		{
+			if( Node.iZone[j]>=FBspNode::MAX_ZONES )
+			{
+				Node.iZone[j] = 0;
+				Repaired[FIX_Node]++;
+			}
+		}
+
+		// A collision hull: up to 64 nodes, INDEX_NONE, and the six sides of its box.
+		Limit( FIX_Hull, Node.iCollisionBound, LeafHulls.Num(), INDEX_NONE );
+		if( Node.iCollisionBound!=INDEX_NONE )
+		{
+			INT j=Node.iCollisionBound, Count=0;
+			while( j<LeafHulls.Num() && Count<64 && LeafHulls(j)!=INDEX_NONE && Nodes.IsValidIndex(LeafHulls(j) & ~0x40000000) )
+				j++, Count++;
+			if( j>=LeafHulls.Num()-6 || (Count<64 && LeafHulls(j)!=INDEX_NONE) )
+			{
+				Node.iCollisionBound = INDEX_NONE;
+				Repaired[FIX_Hull]++;
+			}
+		}
+	}}
+
+	// The nodes form a tree.
+	if( Nodes.Num() )
+	{
+		TArray<BYTE> Placed;
+		Placed.AddZeroed( Nodes.Num() );
+		struct FVisit {INT iNode, Depth;};
+		TArray<FVisit> Visits;
+		FVisit Root = {0,0};
+		Visits.AddItem( Root );
+		Placed(0) = 1;
+		while( Visits.Num() )
+		{
+			const FVisit Visit = Visits.Pop();
+			decltype(FBspNode::iPlane)* Links[2] = { &Nodes(Visit.iNode).iFront, &Nodes(Visit.iNode).iBack };
+			for( INT i=0; i<2; i++ )
+			{
+				if( *Links[i]!=INDEX_NONE )
+				{
+					if( Placed(*Links[i]) || Visit.Depth>=MAX_DEPTH )
+					{
+						*Links[i] = INDEX_NONE;
+						Repaired[FIX_Tree]++;
+						continue;
+					}
+					Placed(*Links[i]) = 1;
+					FVisit Next = {*Links[i],Visit.Depth+1};
+					Visits.AddItem( Next );
+				}
+			}
+			INT Coplanars=0;
+			for( decltype(FBspNode::iPlane)* Link=&Nodes(Visit.iNode).iPlane; *Link!=INDEX_NONE; Link=&Nodes(*Link).iPlane )
+			{
+				if( Placed(*Link) || ++Coplanars>MAX_COPLANARS )
+				{
+					*Link = INDEX_NONE;
+					Repaired[FIX_Tree]++;
+					break;
+				}
+				Placed(*Link) = 1;
+			}
+		}
+	}
+
+	FString Report;
+	for( INT i=0; i<FIX_MAX; i++ )
+		if( Repaired[i] )
+			Report += FString::Printf( TEXT(" %i %s"), Repaired[i], Kinds[i] );
+	if( Report.Len() )
+		debugf( NAME_Warning, TEXT("%s led to things that it does not have, repaired:%s"), GetFullName(), *Report );
+	unguardobj;
 }
 void UModel::PostLoad()
 {

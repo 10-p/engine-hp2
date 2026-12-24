@@ -157,6 +157,19 @@ FString FString::Printf( const TCHAR* Fmt, ... )
 	GET_VARARGS( TempStr, ARRAY_COUNT(TempStr), Fmt );
 	return FString(TempStr);
 }
+INT FArchive::CheckedCount( SQWORD Count, INT ElementSize )
+{
+	guardSlow(FArchive::CheckedCount);
+	const INT Size=TotalSize(), Left=Size!=INDEX_NONE ? Size-Tell() : MAXINT;
+	if( Count<0 || Count>Left || Count*ElementSize>MAXINT )
+	{
+		debugf( NAME_Warning, TEXT("Damaged data: %i elements of %i bytes, with %i bytes left to read"), (INT)Count, ElementSize, Left );
+		ArIsError = 1;
+		Count = 0;
+	}
+	return (INT)Count;
+	unguardSlow;
+}
 CORE_API FArchive& operator<<( FArchive& Ar, FString& A )
 {
 	guard(FString<<);
@@ -165,16 +178,19 @@ CORE_API FArchive& operator<<( FArchive& Ar, FString& A )
 	Ar << AR_INDEX(SaveNum);
 	if( Ar.IsLoading() )
 	{
-		A.ArrayMax = A.ArrayNum = Abs(SaveNum);
+		const INT Num = SaveNum!=(INT)0x80000000 ? Ar.CheckedCount( Abs(SaveNum), sizeof(TCHAR) ) : 0;
+		A.ArrayMax = A.ArrayNum = Num;
 		A.Realloc( sizeof(TCHAR) );
 		if( SaveNum>=0 )
 			for( INT i=0; i<A.Num(); i++ )
-				{ANSICHAR ACh; Ar << *(BYTE*)&ACh; A(i)=FromAnsi(ACh);}
+				{ANSICHAR ACh=0; Ar << *(BYTE*)&ACh; A(i)=FromAnsi(ACh);}
 		else
 			for( INT i=0; i<A.Num(); i++ )
-				{UNICHAR UCh; Ar << UCh; A(i)=FromUnicode(UCh);}
-		if( Ar.IsLoading() && A.Num()==1 )
+				{UNICHAR UCh=0; Ar << UCh; A(i)=FromUnicode(UCh);}
+		if( A.Num()<=1 )
 			A.Empty();
+		else
+			A( A.Num()-1 ) = 0;
 	}
 	else
 	{

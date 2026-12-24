@@ -240,21 +240,22 @@ CORE_API FArchive& operator<<( FArchive& Ar, FNameEntry& E )
 	{
 		check(Ar.IsLoading());
 		INT Count;
-		for( Count=0; ; Count++ )
+		for( Count=0; !Ar.IsError(); Count++ )
 		{
-			BYTE ACh;
+			BYTE ACh=0;
 			Ar << ACh;
-			E.Name[Count] = FromAnsi(ACh);
 			if( ACh == 0 )
 				break;
+			if( Count < NAME_SIZE-1 )
+				E.Name[Count] = FromAnsi(ACh);
 		}
-		E.Name[Count] = 0;
+		E.Name[Min<INT>(Count,NAME_SIZE-1)] = 0;
 	}
 	else if( Ar.IsLoading() )
 	{
 		FString Str;
 		Ar << Str;
-		appStrcpy( E.Name, *Str );
+		appStrncpy( E.Name, *Str, NAME_SIZE );
 	}
 	else
 	{

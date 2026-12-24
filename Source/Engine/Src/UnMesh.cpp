@@ -51,7 +51,36 @@ void UMesh::Serialize( FArchive& Ar )
 		{FLOAT F; Ar << F;}
 	if( Ar.Ver()>=66 )
 		Ar << TextureLOD;
+	if( Ar.IsLoading() )
+		CheckLoaded();
 
+	unguardobj;
+}
+
+//
+// Settle a mesh's counts after loading.
+//
+void UMesh::CheckLoaded()
+{
+	guard(UMesh::CheckLoaded);
+	if( FrameVerts<0 || FrameVerts>MAX_FRAME_VERTS || AnimFrames<0 || AnimFrames>MAXINT/16/Max(FrameVerts,1) )
+	{
+		debugf( NAME_Warning, TEXT("%s has %i frames of %i vertices, which is not possible"), GetFullName(), AnimFrames, FrameVerts );
+		FrameVerts = Clamp<INT>( FrameVerts, 0, MAX_FRAME_VERTS );
+		AnimFrames = Clamp<INT>( AnimFrames, 0, 1 );
+	}
+	if( Textures.Num()>MAX_MESH_TEXTURES )
+	{
+		debugf( NAME_Warning, TEXT("%s has %i textures, the limit is %i"), GetFullName(), Textures.Num(), (INT)MAX_MESH_TEXTURES );
+		Textures.Remove( MAX_MESH_TEXTURES, Textures.Num()-MAX_MESH_TEXTURES );
+	}
+	for( INT i=0; i<AnimSeqs.Num(); i++ )
+		if( AnimSeqs(i).NumFrames<1 )
+		{
+			// A sequence has a frame at least.
+			debugf( NAME_Warning, TEXT("%s has %i frames in the sequence %s"), GetFullName(), AnimSeqs(i).NumFrames, *AnimSeqs(i).Name );
+			AnimSeqs(i).NumFrames = 1;
+		}
 	unguardobj;
 }
 void UMesh::SetScale( FVector NewScale )

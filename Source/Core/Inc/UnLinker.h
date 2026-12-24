@@ -204,6 +204,7 @@ class CORE_API ULinker : public UObject
 	// Constructors.
 	ULinker( UObject* InRoot, const TCHAR* InFilename );
 	void Serialize( FArchive& Ar );
+	UBOOL AreTablesValid( INT TotalSize ) const;
 	FString GetImportFullName( INT i );
 	FString GetExportFullName( INT i, const TCHAR* FakeRoot=NULL );
 };
@@ -234,6 +235,7 @@ class ULinkerLoad : public ULinker, public FArchive
 
 	ULinkerLoad( UObject* InParent, const TCHAR* InFilename, DWORD InLoadFlags );
 
+	UBOOL TableFits( INT Count, INT Offset, INT MinSize );
 	void Verify();
 	FName GetExportClassPackage( INT i );
 	FName GetExportClassName( INT i );

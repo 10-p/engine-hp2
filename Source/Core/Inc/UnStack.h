@@ -198,6 +198,15 @@ enum EPollSlowFuncs
 	EPOLL_FinishInterpolation = 302,
 };
 
+//
+// Whether a native function is one that a state waits in. Those from 501 on are the pawns' (UnPawn.cpp).
+//
+inline UBOOL IsPollFunction( INT iNative )
+{
+	return	iNative==EPOLL_Sleep || iNative==EPOLL_FinishAnim || iNative==EPOLL_FinishInterpolation
+		||	(iNative>=501 && iNative<=511 && (iNative & 1)) || iNative==528;
+}
+
 /*-----------------------------------------------------------------------------
 	Execution stack helpers.
 -----------------------------------------------------------------------------*/

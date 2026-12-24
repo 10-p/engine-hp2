@@ -364,7 +364,16 @@ static void SerializeMips( UTexture* Texture, FArchive& Ar, TArray<FMipmap>& Mip
 			UBOOL SavedLazyLoad = GLazyLoad;
 			if( i<LOD )
 				GLazyLoad = 1;
-			Ar << *new(Mips)FMipmap;
+			// Pictures over the limit are read and left out.
+			FMipmap  Extra;
+			FMipmap* NewMip = i<MAX_MIPS ? new(Mips)FMipmap : &Extra;
+			Ar << *NewMip;
+			if( NewMip->USize<1 || NewMip->USize>MAX_TEXTURE_SIZE || NewMip->VSize<1 || NewMip->VSize>MAX_TEXTURE_SIZE || NewMip->UBits>MAX_TEXTURE_BITS || NewMip->VBits>MAX_TEXTURE_BITS )
+			{
+				debugf( NAME_Warning, TEXT("%s has a picture of %i x %i, which is not possible"), Texture ? Texture->GetFullName() : TEXT("A texture"), NewMip->USize, NewMip->VSize );
+				NewMip->USize = NewMip->VSize = 1;
+				NewMip->UBits = NewMip->VBits = 0;
+			}
 			GLazyLoad = SavedLazyLoad;
 		}
 	}

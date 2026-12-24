@@ -119,6 +119,48 @@ ULinker::Serialize( FArchive& Ar )
 }
 
 // ULinker interface.
+// Whether the import and export tables fit together and the file.
+UBOOL 
+ULinker::AreTablesValid( INT TotalSize ) const
+{
+	guard(ULinker::AreTablesValid);
+	INT i, j, Depth;
+	for( i=0; i<ImportMap.Num(); i++ )
+	{
+		const FObjectImport& I = ImportMap(i);
+		if( I.PackageIndex>0 || I.PackageIndex<-ImportMap.Num() )
+			return 0;
+		// Only packages are in nothing. An entry with an empty name is not needed here.
+		if
+		(	I.PackageIndex==0
+		&&	I.ClassPackage!=NAME_None && I.ClassName!=NAME_None && I.ObjectName!=NAME_None
+		&&	(I.ClassName!=NAME_Package || I.ClassPackage!=NAME_Core) )
+			return 0;
+	}
+	for( i=0; i<ExportMap.Num(); i++ )
+	{
+		const FObjectExport& E = ExportMap(i);
+		if( E.ClassIndex<-ImportMap.Num() || E.ClassIndex>ExportMap.Num() || (E.ClassIndex<0 && ImportMap(-E.ClassIndex-1).PackageIndex==0) )
+			return 0;
+		if( E.SuperIndex<-ImportMap.Num() || E.SuperIndex>ExportMap.Num() || E.PackageIndex<0 || E.PackageIndex>ExportMap.Num() )
+			return 0;
+		if( E.SerialSize<0 || (E.SerialSize>0 && (E.SerialOffset<0 || E.SerialOffset>TotalSize-E.SerialSize)) )
+			return 0;
+	}
+
+	// The chains of outers.
+	for( i=0; i<ImportMap.Num(); i++ )
+		for( j=ImportMap(i).PackageIndex, Depth=0; j; j=ImportMap(-j-1).PackageIndex )
+			if( ++Depth>1000 )
+				return 0;
+	for( i=0; i<ExportMap.Num(); i++ )
+		for( j=ExportMap(i).PackageIndex, Depth=0; j; j=ExportMap(j-1).PackageIndex )
+			if( ++Depth>1000 )
+				return 0;
+	return 1;
+	unguard;
+}
+
 FString 
 ULinker::GetImportFullName( INT i )
 {
@@ -189,6 +231,7 @@ ULinkerLoad::ULinkerLoad( UObject* InParent, const TCHAR* InFilename, DWORD InLo
 	unguard;
 
 	// Read summary from file.
+	Success = 0;
 	guard(LoadSummary);
 	*this << Summary;
 	ArVer = Summary.GetFileVersion(); //LVer added by Legend on 4/12/2000
@@ -212,6 +255,14 @@ ULinkerLoad::ULinkerLoad( UObject* InParent, const TCHAR* InFilename, DWORD InLo
 		if( !GWarn->YesNof( LocalizeQuery("OldVersion"), *Filename ) )
 			throw( LocalizeError("Aborted") );
 	unguard;
+
+	// The sizes are those of the shortest entry of each table.
+	if
+	(	ArIsError
+	||	!TableFits( Summary.NameCount,   Summary.NameOffset,   5  )
+	||	!TableFits( Summary.ImportCount, Summary.ImportOffset, 7  )
+	||	!TableFits( Summary.ExportCount, Summary.ExportOffset, 12 ) )
+		return;
 
 	// Slack everything according to summary.
 	ImportMap   .Empty( Summary.ImportCount   );
@@ -255,6 +306,10 @@ ULinkerLoad::ULinkerLoad( UObject* InParent, const TCHAR* InFilename, DWORD InLo
 	}
 	unguard;
 
+	if( ArIsError || !AreTablesValid( Loader->TotalSize() ) )
+		return;
+	Success = 1;
+
 	// Create export hash.
 	//warning: Relies on import & export tables, so must be done here.
 	{for( INT i=0; i<ARRAY_COUNT(ExportHash); i++ )
@@ -273,10 +328,14 @@ ULinkerLoad::ULinkerLoad( UObject* InParent, const TCHAR* InFilename, DWORD InLo
 	if( !(LoadFlags & LOAD_NoVerify) )
 		Verify();
 
-	// Success.
-	Success = 1;
-
 	unguard;
+}
+
+// Whether Count entries of MinSize bytes or more, starting at Offset, fit the file.
+UBOOL 
+ULinkerLoad::TableFits( INT Count, INT Offset, INT MinSize )
+{
+	return Count==0 || (Count>0 && Offset>=0 && Offset<=TotalSize() && Count<=(TotalSize()-Offset)/MinSize);
 }
 
 void 
