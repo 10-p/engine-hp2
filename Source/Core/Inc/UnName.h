@@ -118,11 +118,11 @@ public:
 	// Name subsystem accessors.
 	static const TCHAR* SafeString( EName Index )
 	{
-		return Initialized ? Names(Index)->Name : TEXT("Uninitialized");
+		return Initialized && Names.IsValidIndex(Index) ? Names(Index)->Name : TEXT("Uninitialized");
 	}
 	static UBOOL SafeSuppressed( EName Index )
 	{
-		return Initialized && (Names(Index)->Flags & 0x00001000);
+		return Initialized && Names.IsValidIndex(Index) && (Names(Index)->Flags & 0x00001000);
 	}
 	static int GetMaxNames()
 	{
