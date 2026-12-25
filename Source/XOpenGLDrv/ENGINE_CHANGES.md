@@ -63,7 +63,7 @@ The behavioural reference is the retail `Source/D3DDrv/Src/Direct3D7.cpp`.
 - **`DrawTriangles(Frame, Info, Pts, NumPts, _WORD* Indices, NumIndices, PolyFlags, Span)`**
   (`Src/DrawGouraud.cpp`): an indexed triangle list (meshes, CPU-skinned skeletal ones included, and particles);
   `Indices == NULL && NumIndices == NumPts`, one convex fan (decals, blob shadows); otherwise a plain list. Normals
-  are zeroed unless hardware lighting or bump maps read them (particles never write `Normal`). Per-vertex alpha is
+  are not uploaded: no shader of this build reads them (and particles never write `Normal`). Per-vertex alpha is
   `Light.W`.
 - **No `DrawGouraudPolygon`**: 433's base `URenderDevice::DrawGouraudPolygon` forwards to `DrawTriangles` as a fan.
   The v400 body is the private fan path `DrawGouraudFan`.
@@ -116,6 +116,17 @@ both ES profiles and `IsWebGL()` for `ES_WEBGL` only; `SetOptionsForRendererConf
 ini decides (default `Core`), so `OpenGLVersion=ES_WEBGL` runs the WebGL shader path on a desktop context.
 Init fails, before its first GL 3 call, on a context it cannot use (none current, one the loader cannot read, or one
 below OpenGL 3.3, ES 3.0 on an ES profile), so NSDLViewport's SoftDrv fallback takes over.
+
+## Shader variants
+
+The BSP, mesh and tile shaders are specialized: a surface's texture layers (light map, fog map, detail, macro) and its
+masked, modulated or alpha-blended drawing are compile-time options (`OPT_Has...`, `OPT_Is...`), so a fragment runs no
+code for a layer the surface does not have. Draws of several variants wait in the same vertex and parameter buffers and
+go out together; a translucent draw flushes them first, so the order on the screen holds. The variants most maps use
+are started when the device starts (`StartCommonSpecializations`), all before the first is waited for: a driver with
+compiler threads, or a browser, builds them side by side. Any other variant is built at its first draw. With
+`-UFRONTLOG` every build is logged (`XOpenGL: No compiler messages for DrawComplex Fragment Shader (Options ...)`), else
+only the one each shader starts with.
 
 ## Antialiasing
 
