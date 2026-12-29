@@ -407,7 +407,7 @@ with those files and `Config/System/Default.ini` and `DefUser.ini`, and a `READM
 
 ## CI
 
-`.github/workflows/build.yml` runs on every push and pull request. It checks the generated inis
+`.github/workflows/build.yml` runs on every push and pull request, and on demand. It checks the generated inis
 (`tools/dev/sync-android-ini.py --check`) and `release/release.json`; builds `native` and `native64` (Linux),
 `windows` and `windows64` (MinGW-w64), `wasm` and the Android APK; checks that each Linux build is one binary, that
 each Windows program imports only system DLLs (the game also `OpenAL32.dll`), that `meta.json` names the commit built
