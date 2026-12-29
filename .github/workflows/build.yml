@@ -141,7 +141,7 @@ jobs:
           path: out/
           if-no-files-found: error
           # Short retention keeps the artifact quota free; the `latest` job keeps the newest build.
-          retention-days: 7
+          retention-days: 2
 
   windows:
     name: windows (${{ matrix.preset }})
@@ -207,7 +207,7 @@ jobs:
           name: ${{ needs.version.outputs.game }}-${{ needs.version.outputs.version }}-${{ matrix.platform }}
           path: out/
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 2
 
   web:
     name: web (wasm)
@@ -254,7 +254,7 @@ jobs:
           name: ${{ needs.version.outputs.game }}-${{ needs.version.outputs.version }}-web
           path: build-wasm/SDLLaunch/
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 2
 
   android:
     name: android (release APK, test key)
@@ -331,7 +331,7 @@ jobs:
           name: ${{ needs.version.outputs.game }}-${{ needs.version.outputs.version }}-android-test
           path: out/
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 2
 
   # The newest build of a tracked branch as a release: release assets do not expire, workflow artifacts do. The
   # release is deleted and recreated so its tag moves to the new commit and retired builds drop out. One rolling tag
