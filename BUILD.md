@@ -435,6 +435,6 @@ with those files and `Config/System/Default.ini` and `DefUser.ini`, and a `READM
 each Windows program imports only system DLLs (the game also `OpenAL32.dll`), that `meta.json` names the commit built
 and that the APK packages all three ABIs and is signed with the key the job made; and uploads each platform's release
 archive, the APK (`<game>-<version>-android-test.apk`, `assembleRelease` signed with that throwaway key: it cannot
-update an installed release) and the web build for 7 days. The version is `package.py version`'s. A push to `main` or
+update an installed release) and the web build for 2 days. The version is `package.py version`'s. A push to `main` or
 `retail` also replaces the branch's rolling release (`latest`, `latest-retail`) with those files and the packer's
 notes. CI makes no versioned release.
