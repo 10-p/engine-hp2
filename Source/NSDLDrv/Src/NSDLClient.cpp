@@ -154,6 +154,10 @@ void UNSDLClient::Destroy()
 {
 	guard(UNSDLClient::Destroy);
 
+	// At exit the client may go before its viewports: their render devices and windows need SDL's video still up.
+	for( INT i=0; i<Viewports.Num(); i++ )
+		((UNSDLViewport*)Viewports(i))->CloseRendering();
+
 	Controller = NULL;
 
 	SDL_QuitSubSystem( SDL_INIT_VIDEO | SDL_INIT_GAMECONTROLLER );

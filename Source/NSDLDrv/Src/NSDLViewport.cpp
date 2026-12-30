@@ -247,7 +247,25 @@ void UNSDLViewport::Destroy()
 	// Note: FullscreenViewport tracking removed - Unreal 1 specific
 	delete InputTest;
 	InputTest = NULL;
+	CloseRendering();
 	UViewport::Destroy();
+	unguard;
+}
+
+//
+// End the render device, then close the window: SDL unloads the graphics library with its last GL window, and
+// UViewport::Destroy closes the window first.
+//
+void UNSDLViewport::CloseRendering()
+{
+	guard(UNSDLViewport::CloseRendering);
+	if( RenDev )
+	{
+		RenDev->Exit();
+		delete RenDev;
+		RenDev = NULL;
+	}
+	CloseWindow();
 	unguard;
 }
 

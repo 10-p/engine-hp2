@@ -43,6 +43,7 @@ class NSDLDRV_API UNSDLViewport : public UViewport
 	virtual void UpdateWindowFrame();
 	virtual void OpenWindow( PTRINT ParentWindow, UBOOL Temporary, INT NewX, INT NewY, INT OpenX, INT OpenY );
 	virtual void CloseWindow();
+	void CloseRendering();
 	virtual void UpdateInput( UBOOL Reset );
 	virtual void MakeCurrent();
 	virtual void MakeFullscreen( INT NewX, INT NewY, UBOOL UpdateProfile );
